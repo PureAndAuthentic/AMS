@@ -69,7 +69,7 @@
                                         <c:if test="${fn:contains(sessionScope.permissions, 'requisition:edit')}">
                                             <a href="${pageContext.request.contextPath}/requisition/edit?id=${r.id}" class="btn btn-sm btn-warning"><i class="fas fa-edit"></i></a>
                                         </c:if>
-                                        <c:if test="${r.status == 0 && fn:contains(sessionScope.permissions, 'requisition:return')}">
+                                        <c:if test="${r.status == 0 && fn:contains(sessionScope.permissions, 'requisition:requisitionReturn')}">
                                             <button class="btn btn-sm btn-success" onclick="if(confirm('确认归还？')) location.href='${pageContext.request.contextPath}/requisition/list?method=return&id=${r.id}'">
                                                 <i class="fas fa-undo"></i>
                                             </button>

@@ -10,7 +10,7 @@
         <nav class="mt-2">
             <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview">
                 <!-- 仪表盘：dashboard:view -->
-                <c:if test="${fn:contains(sessionScope.permissions, 'dashboard:view')}">
+                <c:if test="${fn:contains(permissions, 'dashboard:view')}">
                     <li class="nav-item">
                         <a href="${pageContext.request.contextPath}/dashboard" class="nav-link" id="menu-dashboard">
                             <i class="nav-icon fas fa-tachometer-alt"></i>
@@ -20,7 +20,7 @@
                 </c:if>
 
                 <!-- 资产档案：asset:list -->
-                <c:if test="${fn:contains(sessionScope.permissions, 'asset:list')}">
+                <c:if test="${fn:contains(permissions, 'asset:list')}">
                     <li class="nav-item">
                         <a href="${pageContext.request.contextPath}/asset/list" class="nav-link" id="menu-asset">
                             <i class="nav-icon fas fa-boxes"></i>
@@ -30,7 +30,7 @@
                 </c:if>
 
                 <!-- 供应商管理：supplier:list -->
-                <c:if test="${fn:contains(sessionScope.permissions, 'supplier:list')}">
+                <c:if test="${fn:contains(permissions, 'supplier:list')}">
                     <li class="nav-item">
                         <a href="${pageContext.request.contextPath}/supplier/list" class="nav-link" id="menu-supplier">
                             <i class="nav-icon fas fa-truck"></i>
@@ -40,7 +40,7 @@
                 </c:if>
 
                 <!-- 分类管理：category:list -->
-                <c:if test="${fn:contains(sessionScope.permissions, 'category:list')}">
+                <c:if test="${fn:contains(permissions, 'category:list')}">
                     <li class="nav-item">
                         <a href="${pageContext.request.contextPath}/category/list" class="nav-link" id="menu-category">
                             <i class="nav-icon fas fa-tags"></i>
@@ -50,7 +50,7 @@
                 </c:if>
 
                 <!-- 领用归还：requisition:list -->
-                <c:if test="${fn:contains(sessionScope.permissions, 'requisition:list')}">
+                <c:if test="${fn:contains(permissions, 'requisition:list')}">
                     <li class="nav-item">
                         <a href="${pageContext.request.contextPath}/requisition/list" class="nav-link" id="menu-requisition">
                             <i class="nav-icon fas fa-hand-holding"></i>
@@ -60,7 +60,7 @@
                 </c:if>
 
                 <!-- 维修管理：maintenance:list -->
-                <c:if test="${fn:contains(sessionScope.permissions, 'maintenance:list')}">
+                <c:if test="${fn:contains(permissions, 'maintenance:list')}">
                     <li class="nav-item">
                         <a href="${pageContext.request.contextPath}/maintenance/list" class="nav-link" id="menu-maintenance">
                             <i class="nav-icon fas fa-tools"></i>
@@ -70,7 +70,7 @@
                 </c:if>
 
                 <!-- 库存预警：stock:view -->
-                <c:if test="${fn:contains(sessionScope.permissions, 'stock:view')}">
+                <c:if test="${permissions.contains('stock:view')}">
                     <li class="nav-item">
                         <a href="${pageContext.request.contextPath}/stock-warning" class="nav-link" id="menu-stock-warning">
                             <i class="nav-icon fas fa-exclamation-triangle text-warning"></i>
@@ -80,7 +80,7 @@
                 </c:if>
 
                 <!-- 到期预警：expiry:view -->
-                <c:if test="${fn:contains(sessionScope.permissions, 'expiry:view')}">
+                <c:if test="${fn:contains(permissions, 'expiry:view')}">
                     <li class="nav-item">
                         <a href="${pageContext.request.contextPath}/expiry-warning" class="nav-link" id="menu-expiry-warning">
                             <i class="nav-icon fas fa-clock text-warning"></i>

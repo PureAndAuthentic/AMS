@@ -31,6 +31,7 @@
       <param-value>true</param-value>
     </init-param>
   </filter>
+
   <filter-mapping>
     <filter-name>DruidWebStatFilter</filter-name>
     <url-pattern>/*</url-pattern>
@@ -65,10 +66,15 @@
       <param-value></param-value>
     </init-param>
   </servlet>
+
   <servlet-mapping>
     <servlet-name>DruidStatView</servlet-name>
     <url-pattern>/druid/*</url-pattern>
   </servlet-mapping>
+
+  <welcome-file-list>
+    <welcome-file>/WEB-INF/views/dashboard.jsp</welcome-file>
+  </welcome-file-list>
 
   <!-- 404 错误页面 -->
   <error-page>

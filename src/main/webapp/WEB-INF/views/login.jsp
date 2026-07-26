@@ -92,8 +92,6 @@
                         // 存储 token 到 localStorage（方便后续前端 API 调用）
                         localStorage.setItem('token', res.data.token);
                         localStorage.setItem('userName', res.data.userName);
-                        localStorage.setItem('realName', res.data.realName);
-                        localStorage.setItem('access', res.data.access);
                         // 跳转到仪表盘，浏览器会自动携带 Cookie 中的 token
                         window.location.href = '${pageContext.request.contextPath}/dashboard';
                     } else {

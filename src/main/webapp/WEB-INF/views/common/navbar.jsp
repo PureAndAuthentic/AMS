@@ -14,7 +14,7 @@
             <a class="nav-link" data-toggle="dropdown" href="#">
                 <i class="far fa-user"></i>
                 <span id="nav-username">
-                    ${sessionScope.userName != null ? sessionScope.userName : '游客'}
+                    ${userName != null ? userName : '游客'}
                 </span>
             </a>
             <div class="dropdown-menu dropdown-menu-right">

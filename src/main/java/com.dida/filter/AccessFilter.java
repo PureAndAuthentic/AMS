@@ -1,7 +1,13 @@
 package com.dida.filter;
 
+import com.auth0.jwt.interfaces.Claim;
+import com.dida.utils.JwtUtil;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+
 import javax.servlet.*;
 import javax.servlet.annotation.WebFilter;
+import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
@@ -53,8 +59,8 @@ public class AccessFilter implements Filter {
             new UrlPermMapping("/expiry-warning", "expiry:view")
     );
 
-    // 特殊处理：领用归还中的“归还”操作通过参数 method=return
-    private static final String REQUISITION_RETURN_PERM = "requisition:return";
+    // 特殊处理：领用归还中的“归还”操作通过参数
+    private static final String REQUISITION_RETURN_PERM = "requisition:requisitionReturn";
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
@@ -74,23 +80,36 @@ public class AccessFilter implements Filter {
             }
         }
 
-        // 2. 判断是否已登录（从 Session 检查 userId）
-        HttpSession session = req.getSession(false);
-        if (session == null || session.getAttribute("userId") == null) {
-            resp.sendRedirect(contextPath + "/login");
+        // 2. 判断是否已登录
+        Cookie[] cookies = req.getCookies();
+        String token = null;
+        if (! (cookies == null)) {
+            for(Cookie cookie : cookies){
+                if ("token".equals(cookie.getName())) token = cookie.getValue();
+            }
+        }
+        if (token == null){
+            resp.sendRedirect(req.getContextPath() + "/login");
             return;
         }
 
-        // 3. 获取当前用户权限集合
-        Set<String> userPerms = (Set<String>) session.getAttribute("permissions");
-        if (userPerms == null) {
-            userPerms = new HashSet<>();
+        List<String> userPerms = null;
+        //校验token
+        try{
+            Claims claims = JwtUtil.parseToken(token);
+            // 3. 获取当前用户权限集合
+            userPerms = (List<String>) claims.get("permissions");
+            req.setAttribute("permissions",userPerms);
+            req.setAttribute("userName",claims.getSubject());
+        }catch(Exception e){
+            resp.sendRedirect(req.getContextPath() + "/login");
+            return;
         }
 
         // 4. 检查当前请求所需的权限
         String requiredPerm = null;
-        // 特殊：处理 /requisition/list?method=return
-        if (path.equals("/requisition/list") && "return".equals(req.getParameter("method"))) {
+        // 特殊：处理 /requisition/list?method=
+        if (path.equals("/requisition/list") && "requisitionReturn".equals(req.getParameter("method"))) {
             requiredPerm = REQUISITION_RETURN_PERM;
         } else {
             // 遍历映射，找到匹配的权限（路径前缀匹配）
@@ -101,12 +120,6 @@ public class AccessFilter implements Filter {
                         if (userPerms.contains(perm)) {
                             requiredPerm = null; // 拥有权限，无需拦截
                             break;
-                        }
-                    }
-                    if (requiredPerm == null) {
-                        // 若没有匹配到任何权限，但映射定义了权限，则说明缺少权限
-                        if (mapping.perms.length > 0) {
-                            requiredPerm = mapping.perms[0]; // 取第一个作为示例
                         }
                     }
                     break;

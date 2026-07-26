@@ -5,21 +5,25 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
+import java.util.List;
 
 public class JwtUtil {
 
-    private static final Key SECRET_KEY = Keys.secretKeyFor(SignatureAlgorithm.HS256);
+    private static final String SECRET_KEY_STR = "my-very-secure-secret-key-for-ams-which-is-at-least-256-bits-long!";
+    private static final Key SECRET_KEY = Keys.hmacShaKeyFor(SECRET_KEY_STR.getBytes(StandardCharsets.UTF_8));
     private static final long EXPIRATION_TIME = 3600_000; // 1小时
 
-    public static String generateToken(String username, Integer userId, Integer access) {
+    public static String generateToken(String username, Integer userId, Integer roleId, List<String> permissions) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + EXPIRATION_TIME);
         return Jwts.builder()
                 .setSubject(username)
                 .claim("userId", userId)
-                .claim("access", access)
+                .claim("roleId", roleId)
+                .claim("permissions", permissions)
                 .setIssuedAt(now)
                 .setExpiration(expiryDate)
                 .signWith(SECRET_KEY)

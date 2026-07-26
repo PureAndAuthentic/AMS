@@ -1,6 +1,7 @@
 package com.dida.pojo;
 
 import java.util.Date;
+import java.util.List;
 
 public class User {
     private Integer id;
@@ -12,7 +13,7 @@ public class User {
 
     public User() {}
 
-    public User(Integer id, String userName, String password, Integer roleId, String roleName, Date createTime) {
+    public User(Integer id, String userName, String password, Integer roleId, String roleName, List<String> permissions, Date createTime) {
         this.id = id;
         this.userName = userName;
         this.password = password;

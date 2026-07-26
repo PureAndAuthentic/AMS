@@ -36,14 +36,18 @@ public class UserService extends BaseService<User> {
         return userDao.findByUserName(userName);
     }
 
+    public boolean validateUserNamePassword(String userName, String password){
+        if(userName == "^[a-zA-Z][a-zA-Z0-9_]{3,15}$" && password == "^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d@$!%*?&]{6,18}$"){
+            return true;
+        }else{
+            return false;
+        }
+    }
+
     /**
-     * 根据用户ID查询其所有权限字符串（通过角色-权限关联）
+     * 根据用户user_name查询其所有权限字符串（通过角色-权限关联）
      */
-    public List<String> getUserPermissions(int userId) {
-        String sql = "SELECT p.permission_str FROM sys_user_role ur " +
-                "JOIN sys_role_permission rp ON ur.role_id = rp.role_id " +
-                "JOIN sys_permission p ON rp.permission_id = p.id " +
-                "WHERE ur.user_id = ?";
-        return jdbcTemplate.queryForList(sql, String.class, userId);
+    public List<String> getUserPermissions(String userName) {
+        return userDao.findPermissionsByUserName(userName);
     }
 }

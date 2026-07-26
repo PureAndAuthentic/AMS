@@ -31,74 +31,94 @@ public class UserServlet extends HttpServlet {
         req.setCharacterEncoding("UTF-8");
         resp.setContentType("text/html;charset=UTF-8");
 
+        //根据前端请求获取地址
+        //根据请求获取项目路径
+        //地址-项目路径=请求方法
         String uri = req.getRequestURI();
         String contextPath = req.getContextPath();
         String path = uri.substring(contextPath.length());
 
+
+        //对于/login方法，转发login.jsp界面
         if ("/login".equals(path)) {
             req.getRequestDispatcher("/WEB-INF/views/login.jsp").forward(req, resp);
             return;
         }
 
+        //相对地址以/api/user/开头
         if (path.startsWith("/api/user/")) {
             resp.setContentType("application/json;charset=UTF-8");
+            //方法名 = 相对地址 - /api/user/
             String pathInfo = path.substring("/api/user/".length());
+            //方法名为login
             if ("login".equals(pathInfo)) {
+                //执行登录
                 doLogin(req, resp);
+                //方法名为logout
             } else if ("logout".equals(pathInfo)) {
+                //执行登出
                 doLogout(req, resp);
             } else {
+                //兜底处理前端的错误访问
                 resp.sendError(HttpServletResponse.SC_NOT_FOUND, "未找到操作");
             }
             return;
         }
-
+        //防御性编程，兜底接住未结束的程序
         resp.sendError(HttpServletResponse.SC_NOT_FOUND);
     }
 
     private void doLogin(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+
+        //获取用户名、密码
         String userName = req.getParameter("userName");
         String password = req.getParameter("password");
-
+        //定义result用来向响应体写入数据
         Map<String, Object> result = new HashMap<>();
+
+        //用户名和密码为空时
         if (userName == null || password == null) {
+            //写入响应码
+            //写入响应信息
             result.put("code", 400);
             result.put("msg", "用户名和密码不能为空");
+            //写入响应体中
             writeJson(resp, result);
             return;
         }
-
+        //获取用户实例
         User user = userService.findByUserName(userName);
+        //用户不存在
         if (user == null) {
+            //写入响应码
+            //写入响应消息
             result.put("code", 401);
             result.put("msg", "用户名或密码错误");
+            //写入响应体
             writeJson(resp, result);
+            //登陆结束
             return;
         }
-
+        //获取密码加密后的密文
         String encryptedPassword = md5(password);
+        //密码不一致
         if (!user.getPassword().equals(encryptedPassword)) {
+            //返回响应码
+            //返回响应消息
             result.put("code", 401);
             result.put("msg", "用户名或密码错误");
+            //写入响应体
             writeJson(resp, result);
             return;
         }
 
         // 获取用户权限列表
-        List<String> permissions = userService.getUserPermissions(user.getId());
+        List<String> permissions = userService.getUserPermissions(user.getUserName());
         // 若用户无角色，默认给一个空权限集合，确保不会因为null出错
         if (permissions == null) permissions = java.util.Collections.emptyList();
 
-        // 将权限存入 Session
-        HttpSession session = req.getSession();
-        session.setAttribute("userId", user.getId());
-        session.setAttribute("userName", user.getUserName());
-        session.setAttribute("roleId", user.getRoleId());
-        session.setAttribute("roleName", user.getRoleName());
-        session.setAttribute("permissions", permissions);
-
-        // 生成 JWT（使用 roleId 作为 access，或自定义）
-        String token = JwtUtil.generateToken(userName, user.getId(), user.getRoleId());
+        // 生成 JWT
+        String token = JwtUtil.generateToken(userName, user.getId(), user.getRoleId(), permissions);
 
         Cookie cookie = new Cookie("token", token);
         cookie.setPath("/");
@@ -118,8 +138,6 @@ public class UserServlet extends HttpServlet {
     }
 
     private void doLogout(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        // 清除 Session
-        req.getSession().invalidate();
 
         Cookie cookie = new Cookie("token", "");
         cookie.setPath("/");
