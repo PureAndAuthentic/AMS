@@ -35,7 +35,7 @@
                                 </form>
                             </div>
                             <div class="col-md-6 text-right">
-                                <c:if test="${fn:contains(sessionScope.permissions, 'requisition:add')}">
+                                <c:if test="${fn:contains(permissions, 'requisition:add')}">
                                     <a href="${pageContext.request.contextPath}/requisition/edit" class="btn btn-success"><i class="fas fa-plus mr-1"></i>新增领用</a>
                                 </c:if>
                             </div>
@@ -66,15 +66,15 @@
                                     <td><fmt:formatDate value="${r.createTime}" pattern="yyyy-MM-dd HH:mm"/></td>
                                     <td>
                                         <a href="${pageContext.request.contextPath}/requisition/detail?id=${r.id}" class="btn btn-sm btn-info"><i class="fas fa-eye"></i></a>
-                                        <c:if test="${fn:contains(sessionScope.permissions, 'requisition:edit')}">
+                                        <c:if test="${fn:contains(permissions, 'requisition:edit')}">
                                             <a href="${pageContext.request.contextPath}/requisition/edit?id=${r.id}" class="btn btn-sm btn-warning"><i class="fas fa-edit"></i></a>
                                         </c:if>
-                                        <c:if test="${r.status == 0 && fn:contains(sessionScope.permissions, 'requisition:requisitionReturn')}">
+                                        <c:if test="${r.status == 0 && fn:contains(permissions, 'requisition:requisitionReturn')}">
                                             <button class="btn btn-sm btn-success" onclick="if(confirm('确认归还？')) location.href='${pageContext.request.contextPath}/requisition/list?method=return&id=${r.id}'">
                                                 <i class="fas fa-undo"></i>
                                             </button>
                                         </c:if>
-                                        <c:if test="${fn:contains(sessionScope.permissions, 'requisition:delete')}">
+                                        <c:if test="${fn:contains(permissions, 'requisition:delete')}">
                                             <button class="btn btn-sm btn-danger" onclick="if(confirm('确认删除？')) location.href='${pageContext.request.contextPath}/requisition/delete?id=${r.id}'"><i class="fas fa-trash"></i></button>
                                         </c:if>
                                     </td>

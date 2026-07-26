@@ -7,16 +7,20 @@ import com.dida.pojo.Supplier;
 import com.dida.service.AssetService;
 import com.dida.service.CategoryService;
 import com.dida.service.SupplierService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.text.SimpleDateFormat;
 import java.text.ParseException;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @WebServlet("/asset/*")
 public class AssetServlet extends BaseServlet {
@@ -24,6 +28,7 @@ public class AssetServlet extends BaseServlet {
     private AssetService assetService = new AssetService();
     private CategoryService categoryService = new CategoryService();
     private SupplierService supplierService = new SupplierService();
+    private ObjectMapper objectMapper = new ObjectMapper();
 
     public String list(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
@@ -42,6 +47,9 @@ public class AssetServlet extends BaseServlet {
         req.setAttribute("totalPage", pageBean.getTotalPage());
         req.setAttribute("totalCount", pageBean.getTotalCount());
         req.setAttribute("keyword", keyword);
+
+        // 增加资产下拉选项（用于添加属性模态框）
+        req.setAttribute("assetOptions", assetService.findAllOptions());
 
         return "asset_list.jsp";
     }
@@ -97,7 +105,6 @@ public class AssetServlet extends BaseServlet {
             throws ServletException, IOException {
         String idStr = req.getParameter("id");
         if (idStr != null && !idStr.isEmpty()) {
-            // 调用 Service 逻辑删除（改为状态 4）
             assetService.deleteById(Integer.parseInt(idStr));
         }
         return "redirect:asset/list";
@@ -165,5 +172,60 @@ public class AssetServlet extends BaseServlet {
         }
 
         return "redirect:asset/list";
+    }
+
+    // ================== 新增接口：添加单个扩展属性 ==================
+    public void addExtra(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        resp.setContentType("application/json;charset=UTF-8");
+        PrintWriter out = resp.getWriter();
+
+        String assetIdStr = req.getParameter("assetId");
+        String key = req.getParameter("key");
+        String value = req.getParameter("value");
+
+        Map<String, Object> result = new HashMap<>();
+        if (assetIdStr == null || assetIdStr.isEmpty() || key == null || key.trim().isEmpty()) {
+            result.put("code", 400);
+            result.put("msg", "资产ID和属性名不能为空");
+            out.write(objectMapper.writeValueAsString(result));
+            return;
+        }
+
+        try {
+            Integer assetId = Integer.parseInt(assetIdStr);
+            assetService.addExtra(assetId, key.trim(), value != null ? value.trim() : "");
+            result.put("code", 200);
+            result.put("msg", "属性添加成功");
+        } catch (Exception e) {
+            result.put("code", 500);
+            result.put("msg", "添加失败：" + e.getMessage());
+        }
+        out.write(objectMapper.writeValueAsString(result));
+    }
+
+    // ================== 新增接口：获取资产详情（含 extra） ==================
+    public void detail(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        resp.setContentType("application/json;charset=UTF-8");
+        PrintWriter out = resp.getWriter();
+
+        String idStr = req.getParameter("id");
+        if (idStr == null || idStr.isEmpty()) {
+            out.write("{}");
+            return;
+        }
+        Asset asset = assetService.findById(Integer.parseInt(idStr));
+        if (asset == null) {
+            out.write("{}");
+            return;
+        }
+
+        // 只返回需要的字段（含 extra）
+        Map<String, Object> map = new HashMap<>();
+        map.put("id", asset.getId());
+        map.put("name", asset.getName());
+        map.put("extra", asset.getExtra());
+        out.write(objectMapper.writeValueAsString(map));
     }
 }

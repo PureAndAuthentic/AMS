@@ -30,7 +30,7 @@
                 <div class="card">
                     <div class="card-header">
                         <div class="row align-items-center">
-                            <div class="col-md-5">
+                            <div class="col-md-4">
                                 <form method="get" action="${pageContext.request.contextPath}/asset/list" class="form-inline">
                                     <div class="input-group">
                                         <input type="text" name="keyword" class="form-control" placeholder="搜索名称/编码..." value="${keyword}">
@@ -40,8 +40,14 @@
                                     </div>
                                 </form>
                             </div>
-                            <div class="col-md-7 text-right">
-                                <c:if test="${fn:contains(sessionScope.permissions, 'asset:add')}">
+                            <div class="col-md-8 text-right">
+                                <!-- 添加新属性按钮（需要 asset:edit 或 asset:add 权限？这里只显示给有编辑权限的用户，但添加属性可能更通用，暂且用 asset:edit） -->
+                                <c:if test="${fn:contains(permissions, 'asset:edit')}">
+                                    <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#addExtraModal">
+                                        <i class="fas fa-tag mr-1"></i>添加新属性
+                                    </button>
+                                </c:if>
+                                <c:if test="${fn:contains(permissions, 'asset:add')}">
                                     <a href="${pageContext.request.contextPath}/asset/edit" class="btn btn-success">
                                         <i class="fas fa-plus mr-1"></i>新增资产
                                     </a>
@@ -55,6 +61,7 @@
                             <tr>
                                 <th>ID</th><th>编码</th><th>名称</th><th>分类</th><th>供应商</th>
                                 <th>库存</th><th>安全库存</th><th>购入日期</th><th>质保(月)</th><th>状态</th>
+                                <th>其他属性</th>
                                 <th>操作</th>
                             </tr>
                             </thead>
@@ -81,10 +88,19 @@
                                         </c:choose>
                                     </td>
                                     <td>
-                                        <c:if test="${fn:contains(sessionScope.permissions, 'asset:edit')}">
+                                        <c:set var="extraSize" value="${a.extra != null ? a.extra.size() : 0}" />
+                                        <c:if test="${extraSize > 0}">
+                                            <span class="badge badge-info">${extraSize} 项</span>
+                                        </c:if>
+                                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="showExtra(${a.id}, '${a.name}')">
+                                            <i class="fas fa-eye"></i> 详情
+                                        </button>
+                                    </td>
+                                    <td>
+                                        <c:if test="${fn:contains(permissions, 'asset:edit')}">
                                             <a href="${pageContext.request.contextPath}/asset/edit?id=${a.id}" class="btn btn-sm btn-info"><i class="fas fa-edit"></i></a>
                                         </c:if>
-                                        <c:if test="${fn:contains(sessionScope.permissions, 'asset:delete')}">
+                                        <c:if test="${fn:contains(permissions, 'asset:delete')}">
                                             <button class="btn btn-sm btn-danger" onclick="if(confirm('确定删除？')) location.href='${pageContext.request.contextPath}/asset/delete?id=${a.id}'">
                                                 <i class="fas fa-trash"></i>
                                             </button>
@@ -93,7 +109,7 @@
                                 </tr>
                             </c:forEach>
                             <c:if test="${empty assetList}">
-                                <tr><td colspan="11" class="text-muted text-center">暂无资产数据</td></tr>
+                                <tr><td colspan="12" class="text-muted text-center">暂无资产数据</td></tr>
                             </c:if>
                             </tbody>
                         </table>
@@ -121,5 +137,153 @@
 
     <%@ include file="common/footer.jsp" %>
 </div>
+
+<!-- 模态框1：添加新属性（需要 asset:edit 权限） -->
+<c:if test="${fn:contains(permissions, 'asset:edit')}">
+    <div class="modal fade" id="addExtraModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header" style="background:#1a3a7a !important;color:#fff;">
+                    <h5 class="modal-title" style="color:#fff !important;"><i class="fas fa-tag mr-2"></i>为资产添加新属性</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span style="color:#fff;" aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form id="addExtraForm">
+                        <div class="form-group">
+                            <label for="extraAssetId">选择资产 <span class="text-danger">*</span></label>
+                            <select class="form-control" id="extraAssetId" required>
+                                <option value="">请选择资产</option>
+                                <c:forEach var="opt" items="${assetOptions}">
+                                    <option value="${opt.id}">${opt.name} (ID:${opt.id})</option>
+                                </c:forEach>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="extraKey">属性名 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="extraKey" placeholder="例如：颜色" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="extraValue">属性值 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="extraValue" placeholder="例如：红色" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" id="saveExtraBtn"><i class="fas fa-save mr-1"></i>保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</c:if>
+
+<!-- 模态框2：查看属性详情（无需额外权限，但只有有查看权限的用户才能看到按钮） -->
+<div class="modal fade" id="extraDetailModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header" style="background:#28a745 !important;color:#fff;">
+                <h5 class="modal-title" style="color:#fff !important;"><i class="fas fa-list mr-2"></i>扩展属性详情 - <span id="detailAssetName"></span></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span style="color:#fff;" aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body" id="extraDetailBody">
+                <div class="text-center text-muted">加载中...</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(function() {
+        // ----- 添加属性 -----
+        $('#saveExtraBtn').on('click', function() {
+            var assetId = $('#extraAssetId').val();
+            var key = $('#extraKey').val().trim();
+            var value = $('#extraValue').val().trim();
+
+            if (!assetId || !key || !value) {
+                alert('请完整填写所有必填项');
+                return;
+            }
+
+            var btn = $(this);
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i>保存中...');
+
+            $.ajax({
+                url: '${pageContext.request.contextPath}/asset/addExtra',
+                type: 'POST',
+                data: {
+                    assetId: assetId,
+                    key: key,
+                    value: value
+                },
+                dataType: 'json',
+                success: function(res) {
+                    if (res.code === 200) {
+                        alert('属性添加成功！');
+                        $('#addExtraModal').modal('hide');
+                        location.reload();
+                    } else {
+                        alert('添加失败：' + res.msg);
+                    }
+                },
+                error: function() {
+                    alert('请求失败，请检查网络');
+                },
+                complete: function() {
+                    btn.prop('disabled', false).html('<i class="fas fa-save mr-1"></i>保存');
+                }
+            });
+        });
+
+        // 模态框关闭重置表单
+        $('#addExtraModal').on('hidden.bs.modal', function() {
+            $('#addExtraForm')[0].reset();
+        });
+    });
+
+    // ----- 查看属性详情 -----
+    function showExtra(assetId, assetName) {
+        $('#detailAssetName').text(assetName);
+        $('#extraDetailBody').html('<div class="text-center text-muted">加载中...</div>');
+
+        $.ajax({
+            url: '${pageContext.request.contextPath}/asset/detail',
+            type: 'GET',
+            data: { id: assetId },
+            dataType: 'json',
+            success: function(asset) {
+                var extra = asset.extra;
+                if (extra && Object.keys(extra).length > 0) {
+                    var html = '<table class="table table-bordered table-striped">' +
+                        '<thead><tr><th>属性名</th><th>属性值</th></tr></thead><tbody>';
+                    for (var key in extra) {
+                        if (extra.hasOwnProperty(key)) {
+                            var val = extra[key];
+                            if (typeof val === 'object') val = JSON.stringify(val);
+                            html += '<tr><td><strong>' + key + '</strong></td><td>' + val + '</td></tr>';
+                        }
+                    }
+                    html += '</tbody></table>';
+                    $('#extraDetailBody').html(html);
+                } else {
+                    $('#extraDetailBody').html('<div class="alert alert-info">该资产暂无扩展属性。</div>');
+                }
+            },
+            error: function() {
+                $('#extraDetailBody').html('<div class="alert alert-danger">加载失败，请重试。</div>');
+            }
+        });
+
+        $('#extraDetailModal').modal('show');
+    }
+</script>
+
 </body>
 </html>

@@ -4,6 +4,7 @@ import com.dida.dao.AssetDao;
 import com.dida.pojo.Asset;
 import com.dida.pojo.PageBean;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -132,5 +133,31 @@ public class AssetService extends BaseService<Asset> {
 
     public List<Map<String, Object>> getMonthlyTrend() {
         return assetDao.getMonthlyTrend();
+    }
+
+    // ================== 动态属性管理 ==================
+
+    /**
+     * 为指定资产添加一个扩展属性（键值对）
+     */
+    public void addExtra(Integer assetId, String key, String value) {
+        Asset asset = findById(assetId);
+        if (asset == null) {
+            throw new RuntimeException("资产不存在");
+        }
+        Map<String, Object> extra = asset.getExtra();
+        if (extra == null) {
+            extra = new HashMap<>();
+        }
+        extra.put(key, value);
+        asset.setExtra(extra);
+        assetDao.save(asset);
+    }
+
+    /**
+     * 获取所有资产下拉选项（id, name）
+     */
+    public List<Map<String, Object>> findAllOptions() {
+        return assetDao.findAllOptions();
     }
 }

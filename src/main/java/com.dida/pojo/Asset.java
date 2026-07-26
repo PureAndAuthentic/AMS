@@ -1,6 +1,7 @@
 package com.dida.pojo;
 
 import java.util.Date;
+import java.util.Map;
 
 public class Asset {
     private Integer id;
@@ -14,6 +15,7 @@ public class Asset {
     private Integer warrantyMonths;
     private Integer status;
     private Date createTime;
+    private Map<String, Object> extra;   // 新增：动态扩展属性
 
     // 扩展字段（非数据库字段）
     private String categoryName;
@@ -46,4 +48,6 @@ public class Asset {
     public void setCategoryName(String categoryName) { this.categoryName = categoryName; }
     public String getSupplierName() { return supplierName; }
     public void setSupplierName(String supplierName) { this.supplierName = supplierName; }
+    public Map<String, Object> getExtra() { return extra; }
+    public void setExtra(Map<String, Object> extra) { this.extra = extra; }
 }

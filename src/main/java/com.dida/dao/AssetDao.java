@@ -2,12 +2,16 @@ package com.dida.dao;
 
 import com.dida.pojo.Asset;
 import com.dida.pojo.PageBean;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.RowMapper;
 
 import java.util.List;
 import java.util.Map;
 
 public class AssetDao extends BaseDao<Asset> {
+
+    private static final ObjectMapper objectMapper = new ObjectMapper();
 
     private static final RowMapper<Asset> ASSET_ROW_MAPPER = (rs, rowNum) -> {
         Asset a = new Asset();
@@ -24,6 +28,17 @@ public class AssetDao extends BaseDao<Asset> {
         a.setCreateTime(rs.getTimestamp("create_time"));
         a.setCategoryName(rs.getString("category_name"));
         a.setSupplierName(rs.getString("supplier_name"));
+        // 解析 extra JSON 字段
+        String extraJson = rs.getString("extra");
+        if (extraJson != null && !extraJson.isEmpty()) {
+            try {
+                a.setExtra(objectMapper.readValue(extraJson, Map.class));
+            } catch (JsonProcessingException e) {
+                throw new RuntimeException("解析 extra JSON 失败", e);
+            }
+        } else {
+            a.setExtra(null);
+        }
         return a;
     };
 
@@ -63,10 +78,19 @@ public class AssetDao extends BaseDao<Asset> {
     }
 
     public void save(Asset asset) {
+        String extraJson = null;
+        if (asset.getExtra() != null && !asset.getExtra().isEmpty()) {
+            try {
+                extraJson = objectMapper.writeValueAsString(asset.getExtra());
+            } catch (JsonProcessingException e) {
+                throw new RuntimeException("序列化 extra 失败", e);
+            }
+        }
+
         if (asset.getId() == null) {
             String sql = "INSERT INTO asset (code, name, category_id, supplier_id, current_quantity, " +
-                    "safety_quantity, purchase_date, warranty_months, status, create_time) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())";
+                    "safety_quantity, purchase_date, warranty_months, status, extra, create_time) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())";
             Number key = super.insertWithGeneratedKey(sql,
                     asset.getCode(),
                     asset.getName(),
@@ -76,12 +100,13 @@ public class AssetDao extends BaseDao<Asset> {
                     asset.getSafetyQuantity(),
                     asset.getPurchaseDate() != null ? new java.sql.Date(asset.getPurchaseDate().getTime()) : null,
                     asset.getWarrantyMonths(),
-                    asset.getStatus()
+                    asset.getStatus(),
+                    extraJson
             );
             if (key != null) asset.setId(key.intValue());
         } else {
             String sql = "UPDATE asset SET code=?, name=?, category_id=?, supplier_id=?, current_quantity=?, " +
-                    "safety_quantity=?, purchase_date=?, warranty_months=?, status=? WHERE id=?";
+                    "safety_quantity=?, purchase_date=?, warranty_months=?, status=?, extra=? WHERE id=?";
             super.update(sql,
                     asset.getCode(),
                     asset.getName(),
@@ -92,6 +117,7 @@ public class AssetDao extends BaseDao<Asset> {
                     asset.getPurchaseDate() != null ? new java.sql.Date(asset.getPurchaseDate().getTime()) : null,
                     asset.getWarrantyMonths(),
                     asset.getStatus(),
+                    extraJson,
                     asset.getId()
             );
         }
@@ -146,11 +172,7 @@ public class AssetDao extends BaseDao<Asset> {
         return getJdbcTemplate().queryForObject(sql, Integer.class);
     }
 
-    // ================== 图表统计数据（新增） ==================
-
-    /**
-     * 各分类资产数量统计（排除已报废）
-     */
+    // ================== 图表统计数据 ==================
     public List<Map<String, Object>> getCategoryStat() {
         String sql = "SELECT c.name AS name, COUNT(a.id) AS value " +
                 "FROM asset a " +
@@ -161,9 +183,6 @@ public class AssetDao extends BaseDao<Asset> {
         return getJdbcTemplate().queryForList(sql);
     }
 
-    /**
-     * 资产状态分布统计
-     */
     public List<Map<String, Object>> getStatusStat() {
         String sql = "SELECT " +
                 "CASE a.status " +
@@ -179,15 +198,18 @@ public class AssetDao extends BaseDao<Asset> {
         return getJdbcTemplate().queryForList(sql);
     }
 
-    /**
-     * 月度新增资产趋势（按创建时间月份分组，排除已报废）
-     */
     public List<Map<String, Object>> getMonthlyTrend() {
         String sql = "SELECT DATE_FORMAT(a.create_time, '%Y-%m') AS month, COUNT(*) AS value " +
                 "FROM asset a " +
                 "WHERE a.status != 4 " +
                 "GROUP BY DATE_FORMAT(a.create_time, '%Y-%m') " +
                 "ORDER BY month ASC";
+        return getJdbcTemplate().queryForList(sql);
+    }
+
+    // ================== 新增：获取所有资产下拉选项 ==================
+    public List<Map<String, Object>> findAllOptions() {
+        String sql = "SELECT id, name FROM asset ORDER BY id";
         return getJdbcTemplate().queryForList(sql);
     }
 }

@@ -35,7 +35,7 @@
                                 </form>
                             </div>
                             <div class="col-md-6 text-right">
-                                <c:if test="${fn:contains(sessionScope.permissions, 'maintenance:add')}">
+                                <c:if test="${fn:contains(permissions, 'maintenance:add')}">
                                     <a href="${pageContext.request.contextPath}/maintenance/edit" class="btn btn-success"><i class="fas fa-plus mr-1"></i>新增维修单</a>
                                 </c:if>
                             </div>
@@ -67,10 +67,10 @@
                                     <td>${m.remark != null ? m.remark : '-'}</td>
                                     <td>
                                         <a href="${pageContext.request.contextPath}/maintenance/detail?id=${m.id}" class="btn btn-sm btn-info"><i class="fas fa-eye"></i></a>
-                                        <c:if test="${fn:contains(sessionScope.permissions, 'maintenance:edit')}">
+                                        <c:if test="${fn:contains(permissions, 'maintenance:edit')}">
                                             <a href="${pageContext.request.contextPath}/maintenance/edit?id=${m.id}" class="btn btn-sm btn-warning"><i class="fas fa-edit"></i></a>
                                         </c:if>
-                                        <c:if test="${fn:contains(sessionScope.permissions, 'maintenance:delete')}">
+                                        <c:if test="${fn:contains(permissions, 'maintenance:delete')}">
                                             <button class="btn btn-sm btn-danger" onclick="if(confirm('确认删除？')) location.href='${pageContext.request.contextPath}/maintenance/delete?id=${m.id}'"><i class="fas fa-trash"></i></button>
                                         </c:if>
                                     </td>

@@ -70,7 +70,7 @@
                 </c:if>
 
                 <!-- 库存预警：stock:view -->
-                <c:if test="${permissions.contains('stock:view')}">
+                <c:if test="${fn:contains(permissions, 'stock:view')}">
                     <li class="nav-item">
                         <a href="${pageContext.request.contextPath}/stock-warning" class="nav-link" id="menu-stock-warning">
                             <i class="nav-icon fas fa-exclamation-triangle text-warning"></i>

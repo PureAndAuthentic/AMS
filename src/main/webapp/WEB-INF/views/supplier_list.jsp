@@ -41,7 +41,7 @@
                                 </form>
                             </div>
                             <div class="col-md-6 text-right">
-                                <c:if test="${fn:contains(sessionScope.permissions, 'supplier:add')}">
+                                <c:if test="${fn:contains(permissions, 'supplier:add')}">
                                     <button class="btn btn-success" data-toggle="modal" data-target="#supplierModal">
                                         <i class="fas fa-plus mr-1"></i>新增供应商
                                     </button>
@@ -71,7 +71,7 @@
                                     </td>
                                     <td><fmt:formatDate value="${s.createTime}" pattern="yyyy-MM-dd"/></td>
                                     <td>
-                                        <c:if test="${fn:contains(sessionScope.permissions, 'supplier:delete')}">
+                                        <c:if test="${fn:contains(permissions, 'supplier:delete')}">
                                             <button class="btn btn-sm btn-danger" onclick="if(confirm('确定删除？')) location.href='${pageContext.request.contextPath}/supplier/delete?id=${s.id}'">
                                                 <i class="fas fa-trash"></i>
                                             </button>
@@ -110,39 +110,41 @@
 </div>
 
 <!-- 新增供应商 Modal -->
-<div class="modal fade" id="supplierModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header" style="background:#1a3a7a !important;color:#fff;">
-                <h5 class="modal-title" style="color:#fff !important;">新增供应商</h5>
-                <button type="button" class="close" data-dismiss="modal"><span style="color:#fff;">&times;</span></button>
+<c:if test="${fn:contains(permissions, 'supplier:add')}">
+    <div class="modal fade" id="supplierModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header" style="background:#1a3a7a !important;color:#fff;">
+                    <h5 class="modal-title" style="color:#fff !important;">新增供应商</h5>
+                    <button type="button" class="close" data-dismiss="modal"><span style="color:#fff;">&times;</span></button>
+                </div>
+                <form method="post" action="${pageContext.request.contextPath}/supplier/save">
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label>供应商名称 <span class="text-danger">*</span></label>
+                            <input type="text" name="name" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label>联系人</label>
+                            <input type="text" name="contact" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label>联系电话</label>
+                            <input type="text" name="phone" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label>地址</label>
+                            <textarea name="address" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
             </div>
-            <form method="post" action="${pageContext.request.contextPath}/supplier/save">
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label>供应商名称 <span class="text-danger">*</span></label>
-                        <input type="text" name="name" class="form-control" required>
-                    </div>
-                    <div class="form-group">
-                        <label>联系人</label>
-                        <input type="text" name="contact" class="form-control">
-                    </div>
-                    <div class="form-group">
-                        <label>联系电话</label>
-                        <input type="text" name="phone" class="form-control">
-                    </div>
-                    <div class="form-group">
-                        <label>地址</label>
-                        <textarea name="address" class="form-control" rows="2"></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
-                    <button type="submit" class="btn btn-primary">保存</button>
-                </div>
-            </form>
         </div>
     </div>
-</div>
+</c:if>
 </body>
 </html>

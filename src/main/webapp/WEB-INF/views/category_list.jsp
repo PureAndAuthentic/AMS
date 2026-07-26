@@ -41,7 +41,7 @@
                                 </form>
                             </div>
                             <div class="col-md-6 text-right">
-                                <c:if test="${fn:contains(sessionScope.permissions, 'category:add')}">
+                                <c:if test="${fn:contains(permissions, 'category:add')}">
                                     <button class="btn btn-success" data-toggle="modal" data-target="#categoryModal">
                                         <i class="fas fa-plus mr-1"></i>新增分类
                                     </button>
@@ -62,7 +62,7 @@
                                     <td>${c.description != null ? c.description : '-'}</td>
                                     <td><fmt:formatDate value="${c.createTime}" pattern="yyyy-MM-dd"/></td>
                                     <td>
-                                        <c:if test="${fn:contains(sessionScope.permissions, 'category:delete')}">
+                                        <c:if test="${fn:contains(permissions, 'category:delete')}">
                                             <button class="btn btn-sm btn-danger" onclick="if(confirm('确定删除？')) location.href='${pageContext.request.contextPath}/category/delete?id=${c.id}'">
                                                 <i class="fas fa-trash"></i>
                                             </button>
@@ -101,31 +101,33 @@
 </div>
 
 <!-- 新增分类 Modal -->
-<div class="modal fade" id="categoryModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header" style="background:#1a3a7a !important;color:#fff;">
-                <h5 class="modal-title" style="color:#fff !important;">新增分类</h5>
-                <button type="button" class="close" data-dismiss="modal"><span style="color:#fff;">&times;</span></button>
+<c:if test="${fn:contains(permissions, 'category:add')}">
+    <div class="modal fade" id="categoryModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header" style="background:#1a3a7a !important;color:#fff;">
+                    <h5 class="modal-title" style="color:#fff !important;">新增分类</h5>
+                    <button type="button" class="close" data-dismiss="modal"><span style="color:#fff;">&times;</span></button>
+                </div>
+                <form method="post" action="${pageContext.request.contextPath}/category/save">
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label>分类名称 <span class="text-danger">*</span></label>
+                            <input type="text" name="name" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label>描述</label>
+                            <textarea name="description" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
             </div>
-            <form method="post" action="${pageContext.request.contextPath}/category/save">
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label>分类名称 <span class="text-danger">*</span></label>
-                        <input type="text" name="name" class="form-control" required>
-                    </div>
-                    <div class="form-group">
-                        <label>描述</label>
-                        <textarea name="description" class="form-control" rows="2"></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
-                    <button type="submit" class="btn btn-primary">保存</button>
-                </div>
-            </form>
         </div>
     </div>
-</div>
+</c:if>
 </body>
 </html>
