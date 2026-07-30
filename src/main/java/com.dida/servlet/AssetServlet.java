@@ -4,9 +4,11 @@ import com.dida.pojo.Asset;
 import com.dida.pojo.PageBean;
 import com.dida.pojo.Category;
 import com.dida.pojo.Supplier;
+import com.dida.pojo.OperationLog;
 import com.dida.service.AssetService;
 import com.dida.service.CategoryService;
 import com.dida.service.SupplierService;
+import com.dida.service.OperationLogService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import javax.servlet.ServletException;
@@ -28,6 +30,7 @@ public class AssetServlet extends BaseServlet {
     private AssetService assetService = new AssetService();
     private CategoryService categoryService = new CategoryService();
     private SupplierService supplierService = new SupplierService();
+    private OperationLogService logService = new OperationLogService();
     private ObjectMapper objectMapper = new ObjectMapper();
 
     public String list(HttpServletRequest req, HttpServletResponse resp)
@@ -48,7 +51,6 @@ public class AssetServlet extends BaseServlet {
         req.setAttribute("totalCount", pageBean.getTotalCount());
         req.setAttribute("keyword", keyword);
 
-        // 增加资产下拉选项（用于添加属性模态框）
         req.setAttribute("assetOptions", assetService.findAllOptions());
 
         return "asset_list.jsp";
@@ -221,11 +223,27 @@ public class AssetServlet extends BaseServlet {
             return;
         }
 
-        // 只返回需要的字段（含 extra）
         Map<String, Object> map = new HashMap<>();
         map.put("id", asset.getId());
         map.put("name", asset.getName());
         map.put("extra", asset.getExtra());
         out.write(objectMapper.writeValueAsString(map));
+    }
+
+    // ================== 新增接口：获取资产变更历史 ==================
+    public void history(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        resp.setContentType("application/json;charset=UTF-8");
+        PrintWriter out = resp.getWriter();
+
+        String idStr = req.getParameter("id");
+        if (idStr == null || idStr.isEmpty()) {
+            out.write("[]");
+            return;
+        }
+        Integer assetId = Integer.parseInt(idStr);
+        List<OperationLog> logs = logService.getHistory("asset", assetId);
+        // 将日志列表转为 JSON
+        out.write(objectMapper.writeValueAsString(logs));
     }
 }

@@ -62,6 +62,7 @@
                                 <th>ID</th><th>编码</th><th>名称</th><th>分类</th><th>供应商</th>
                                 <th>库存</th><th>安全库存</th><th>购入日期</th><th>质保(月)</th><th>状态</th>
                                 <th>其他属性</th>
+                                <th>历史</th>      <!-- 新增列 -->
                                 <th>操作</th>
                             </tr>
                             </thead>
@@ -94,6 +95,11 @@
                                         </c:if>
                                         <button type="button" class="btn btn-sm btn-outline-primary" onclick="showExtra(${a.id}, '${a.name}')">
                                             <i class="fas fa-eye"></i> 详情
+                                        </button>
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="showHistory(${a.id})">
+                                            <i class="fas fa-history"></i> 查看
                                         </button>
                                     </td>
                                     <td>
@@ -139,7 +145,7 @@
 </div>
 
 <!-- 模态框1：添加新属性（需要 asset:edit 权限） -->
-<c:if test="${fn:contains(permissions, 'asset:edit')}">
+<c:if test="${fn:contains(permissions, 'asset:addExtra')}">
     <div class="modal fade" id="addExtraModal" tabindex="-1" role="dialog">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
@@ -199,7 +205,75 @@
     </div>
 </div>
 
+<!-- ===== 模态框3：查看历史变更 ===== -->
+<div class="modal fade" id="historyModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header" style="background:#6c757d !important;color:#fff;">
+                <h5 class="modal-title" style="color:#fff !important;"><i class="fas fa-history mr-2"></i>变更历史 - <span id="historyAssetName"></span></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span style="color:#fff;" aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body" id="historyBody">
+                <div class="text-center text-muted">加载中...</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
+    // ----- 查看历史变更 -----
+    function showHistory(assetId) {
+        // 获取资产名称（从当前行获取）
+        var row = $('button[onclick*="showHistory(' + assetId + ')"]').closest('tr');
+        var name = row.find('td:eq(2)').text().trim(); // 假设第3列是名称
+        if (!name) name = '资产 #' + assetId;
+        $('#historyAssetName').text(name);
+        $('#historyBody').html('<div class="text-center text-muted">加载中...</div>');
+
+        $.ajax({
+            url: '${pageContext.request.contextPath}/asset/history',
+            type: 'GET',
+            data: { id: assetId },
+            dataType: 'json',
+            success: function(logs) {
+                if (logs && logs.length > 0) {
+                    var html = '<table class="table table-bordered table-striped table-sm">' +
+                        '<thead><tr><th>时间</th><th>操作人</th><th>操作类型</th><th>字段</th><th>旧值</th><th>新值</th></tr></thead><tbody>';
+                    logs.forEach(function(log) {
+                        var opType = log.operationType;
+                        var typeLabel = '';
+                        if (opType === 'I') typeLabel = '<span class="badge badge-success">新增</span>';
+                        else if (opType === 'U') typeLabel = '<span class="badge badge-warning">更新</span>';
+                        else if (opType === 'D') typeLabel = '<span class="badge badge-danger">删除</span>';
+                        var time = log.createTime ? new Date(log.createTime).toLocaleString() : '-';
+                        html += '<tr>' +
+                            '<td>' + time + '</td>' +
+                            '<td>' + (log.operator || '-') + '</td>' +
+                            '<td>' + typeLabel + '</td>' +
+                            '<td>' + (log.fieldName || '-') + '</td>' +
+                            '<td>' + (log.oldValue || '-') + '</td>' +
+                            '<td>' + (log.newValue || '-') + '</td>' +
+                            '</tr>';
+                    });
+                    html += '</tbody></table>';
+                    $('#historyBody').html(html);
+                } else {
+                    $('#historyBody').html('<div class="alert alert-info">该资产暂无变更记录。</div>');
+                }
+            },
+            error: function() {
+                $('#historyBody').html('<div class="alert alert-danger">加载失败，请重试。</div>');
+            }
+        });
+
+        $('#historyModal').modal('show');
+    }
+
     $(function() {
         // ----- 添加属性 -----
         $('#saveExtraBtn').on('click', function() {

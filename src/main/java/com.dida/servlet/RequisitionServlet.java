@@ -126,7 +126,7 @@ public class RequisitionServlet extends BaseServlet {
     }
 
     // ==================== 归还接口 ====================
-    public String returnRequisition(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    public String requisitionReturn(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String idStr = req.getParameter("id");
         if (idStr != null && !idStr.isEmpty()) {
             service.returnRequisition(Integer.parseInt(idStr));

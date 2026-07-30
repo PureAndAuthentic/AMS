@@ -1,24 +1,19 @@
 package com.dida.filter;
 
-import com.auth0.jwt.interfaces.Claim;
 import com.dida.utils.JwtUtil;
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
 
 import javax.servlet.*;
 import javax.servlet.annotation.WebFilter;
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import javax.servlet.http.HttpSession;
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 @WebFilter("/*")
-public class AccessFilter implements Filter {
+public class AuthFilter implements Filter {
 
     // 白名单（无需登录，也无需权限）
     private static final List<String> WHITE_LIST = Arrays.asList(
@@ -39,6 +34,8 @@ public class AccessFilter implements Filter {
             new UrlPermMapping("/asset/edit", "asset:add", "asset:edit"),   // 新增或编辑都需要 add 或 edit
             new UrlPermMapping("/asset/save", "asset:add", "asset:edit"),
             new UrlPermMapping("/asset/delete", "asset:delete"),
+            new UrlPermMapping("/asset/addExtra", "asset:addExtra"),
+            new UrlPermMapping("/asset/detail", "asset:list"),
             new UrlPermMapping("/supplier/list", "supplier:list"),
             new UrlPermMapping("/supplier/save", "supplier:add"),
             new UrlPermMapping("/supplier/delete", "supplier:delete"),
@@ -110,7 +107,7 @@ public class AccessFilter implements Filter {
         String requiredPerm = null;
         // 特殊：处理 /requisition/list?method=
         if (path.equals("/requisition/list") && "requisitionReturn".equals(req.getParameter("method"))) {
-            requiredPerm = REQUISITION_RETURN_PERM;
+            requiredPerm = null;
         } else {
             // 遍历映射，找到匹配的权限（路径前缀匹配）
             for (UrlPermMapping mapping : URL_PERM_MAPPINGS) {
