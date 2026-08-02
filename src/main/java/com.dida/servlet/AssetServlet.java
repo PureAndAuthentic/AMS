@@ -9,6 +9,7 @@ import com.dida.service.AssetService;
 import com.dida.service.CategoryService;
 import com.dida.service.SupplierService;
 import com.dida.service.OperationLogService;
+import com.dida.utils.ExcelExportUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import javax.servlet.ServletException;
@@ -245,5 +246,33 @@ public class AssetServlet extends BaseServlet {
         List<OperationLog> logs = logService.getHistory("asset", assetId);
         // 将日志列表转为 JSON
         out.write(objectMapper.writeValueAsString(logs));
+    }
+
+
+    // 在 AssetServlet 的 export 方法中
+
+    public void export(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        try {
+            // 获取全部资产数据
+            List<Asset> assetList = assetService.findByPage(1, Integer.MAX_VALUE, "").getList();
+
+            // 指定要导出的字段及表头（增加 createTime 和 extra）
+            String[] fieldNames = {
+                    "id", "code", "name", "categoryName", "supplierName",
+                    "currentQuantity", "safetyQuantity", "purchaseDate", "warrantyMonths",
+                    "status", "createTime", "extra"
+            };
+            String[] headers = {
+                    "ID", "编码", "名称", "分类", "供应商",
+                    "库存", "安全库存", "购入日期", "质保月数",
+                    "状态", "创建时间", "扩展属性"
+            };
+
+            // 调用工具类导出
+            ExcelExportUtil.exportExcel(resp, "资产列表", assetList, Asset.class, fieldNames, headers);
+        } catch (Exception e) {
+            e.printStackTrace();
+            resp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "导出失败：" + e.getMessage());
+        }
     }
 }

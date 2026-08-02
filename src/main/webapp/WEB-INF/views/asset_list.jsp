@@ -41,6 +41,9 @@
                                 </form>
                             </div>
                             <div class="col-md-8 text-right">
+                                <a href="${pageContext.request.contextPath}/asset/export" class="btn btn-success" style="margin-right: 5px;">
+                                    <i class="fas fa-file-excel mr-1"></i>导出 Excel
+                                </a>
                                 <!-- 添加新属性按钮（需要 asset:edit 或 asset:add 权限？这里只显示给有编辑权限的用户，但添加属性可能更通用，暂且用 asset:edit） -->
                                 <c:if test="${fn:contains(permissions, 'asset:edit')}">
                                     <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#addExtraModal">
