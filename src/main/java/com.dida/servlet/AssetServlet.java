@@ -1,31 +1,36 @@
 package com.dida.servlet;
 
 import com.dida.pojo.Asset;
-import com.dida.pojo.PageBean;
 import com.dida.pojo.Category;
 import com.dida.pojo.Supplier;
+import com.dida.pojo.PageBean;
 import com.dida.pojo.OperationLog;
 import com.dida.service.AssetService;
 import com.dida.service.CategoryService;
 import com.dida.service.SupplierService;
 import com.dida.service.OperationLogService;
 import com.dida.utils.ExcelExportUtil;
+import com.dida.utils.ExcelImportUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import javax.servlet.ServletException;
+import javax.servlet.annotation.MultipartConfig;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.Part;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.text.SimpleDateFormat;
 import java.text.ParseException;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @WebServlet("/asset/*")
+@MultipartConfig(
+        fileSizeThreshold = 1024 * 1024 * 1,   // 1 MB
+        maxFileSize = 1024 * 1024 * 10,        // 10 MB
+        maxRequestSize = 1024 * 1024 * 15      // 15 MB
+)
 public class AssetServlet extends BaseServlet {
 
     private AssetService assetService = new AssetService();
@@ -34,6 +39,7 @@ public class AssetServlet extends BaseServlet {
     private OperationLogService logService = new OperationLogService();
     private ObjectMapper objectMapper = new ObjectMapper();
 
+    // ------------------------- 原有 list 方法 -------------------------
     public String list(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         int page = 1, pageSize = 5;
@@ -51,12 +57,12 @@ public class AssetServlet extends BaseServlet {
         req.setAttribute("totalPage", pageBean.getTotalPage());
         req.setAttribute("totalCount", pageBean.getTotalCount());
         req.setAttribute("keyword", keyword);
-
         req.setAttribute("assetOptions", assetService.findAllOptions());
 
         return "asset_list.jsp";
     }
 
+    // ------------------------- 原有 edit 方法 -------------------------
     public String edit(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         String idStr = req.getParameter("id");
@@ -104,6 +110,7 @@ public class AssetServlet extends BaseServlet {
         }
     }
 
+    // ------------------------- 原有 delete 方法 -------------------------
     public String delete(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         String idStr = req.getParameter("id");
@@ -113,6 +120,7 @@ public class AssetServlet extends BaseServlet {
         return "redirect:asset/list";
     }
 
+    // ------------------------- 原有 save 方法 -------------------------
     public String save(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         String idStr = req.getParameter("id");
@@ -177,7 +185,7 @@ public class AssetServlet extends BaseServlet {
         return "redirect:asset/list";
     }
 
-    // ================== 新增接口：添加单个扩展属性 ==================
+    // ------------------------- 原有 addExtra 方法 -------------------------
     public void addExtra(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         resp.setContentType("application/json;charset=UTF-8");
@@ -207,7 +215,7 @@ public class AssetServlet extends BaseServlet {
         out.write(objectMapper.writeValueAsString(result));
     }
 
-    // ================== 新增接口：获取资产详情（含 extra） ==================
+    // ------------------------- 原有 detail 方法 -------------------------
     public void detail(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         resp.setContentType("application/json;charset=UTF-8");
@@ -231,7 +239,7 @@ public class AssetServlet extends BaseServlet {
         out.write(objectMapper.writeValueAsString(map));
     }
 
-    // ================== 新增接口：获取资产变更历史 ==================
+    // ------------------------- 原有 history 方法 -------------------------
     public void history(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         resp.setContentType("application/json;charset=UTF-8");
@@ -244,19 +252,15 @@ public class AssetServlet extends BaseServlet {
         }
         Integer assetId = Integer.parseInt(idStr);
         List<OperationLog> logs = logService.getHistory("asset", assetId);
-        // 将日志列表转为 JSON
         out.write(objectMapper.writeValueAsString(logs));
     }
 
-
-    // 在 AssetServlet 的 export 方法中
-
+    // ------------------------- 原有 export 方法 -------------------------
     public void export(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         try {
             // 获取全部资产数据
             List<Asset> assetList = assetService.findByPage(1, Integer.MAX_VALUE, "").getList();
 
-            // 指定要导出的字段及表头（增加 createTime 和 extra）
             String[] fieldNames = {
                     "id", "code", "name", "categoryName", "supplierName",
                     "currentQuantity", "safetyQuantity", "purchaseDate", "warrantyMonths",
@@ -268,11 +272,118 @@ public class AssetServlet extends BaseServlet {
                     "状态", "创建时间", "扩展属性"
             };
 
-            // 调用工具类导出
             ExcelExportUtil.exportExcel(resp, "资产列表", assetList, Asset.class, fieldNames, headers);
         } catch (Exception e) {
             e.printStackTrace();
             resp.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "导出失败：" + e.getMessage());
+        }
+    }
+
+    // ================== 新增：Excel 导入接口 ==================
+    public void importExcel(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+
+        resp.setContentType("application/json;charset=UTF-8");
+        PrintWriter out = resp.getWriter();
+        Map<String, Object> result = new HashMap<>();
+
+        try {
+            // 获取上传的文件 Part
+            Part filePart = req.getPart("file");
+            if (filePart == null) {
+                result.put("code", 400);
+                result.put("msg", "未选择文件");
+                out.write(objectMapper.writeValueAsString(result));
+                return;
+            }
+
+            String fileName = filePart.getSubmittedFileName();
+            if (!fileName.endsWith(".xlsx") && !fileName.endsWith(".xls")) {
+                result.put("code", 400);
+                result.put("msg", "仅支持 .xlsx 或 .xls 格式");
+                out.write(objectMapper.writeValueAsString(result));
+                return;
+            }
+
+            // 解析 Excel
+            List<String> errors = new ArrayList<>();
+            List<Asset> assetList = ExcelImportUtil.parseAssets(filePart.getInputStream(), errors);
+
+            if (assetList.isEmpty() && errors.isEmpty()) {
+                result.put("code", 400);
+                result.put("msg", "Excel 文件为空或没有有效数据");
+                out.write(objectMapper.writeValueAsString(result));
+                return;
+            }
+
+            // 获取系统中现有的分类和供应商（用于名称转ID）
+            List<Category> allCategories = categoryService.findAll();
+            List<Supplier> allSuppliers = supplierService.findByKeyword("");
+
+            Map<String, Integer> categoryMap = new HashMap<>();
+            for (Category c : allCategories) {
+                categoryMap.put(c.getName(), c.getId());
+            }
+            Map<String, Integer> supplierMap = new HashMap<>();
+            for (Supplier s : allSuppliers) {
+                supplierMap.put(s.getName(), s.getId());
+            }
+
+            int successCount = 0;
+            int failCount = 0;
+            List<String> detailErrors = new ArrayList<>(errors);
+
+            for (Asset asset : assetList) {
+                // 根据分类名称查找ID
+                String catName = asset.getCategoryName();
+                if (catName != null && categoryMap.containsKey(catName)) {
+                    asset.setCategoryId(categoryMap.get(catName));
+                } else {
+                    detailErrors.add("分类名称 '" + catName + "' 不存在，跳过导入");
+                    failCount++;
+                    continue;
+                }
+
+                // 根据供应商名称查找ID（可选）
+                String supName = asset.getSupplierName();
+                if (supName != null && !supName.isEmpty()) {
+                    if (supplierMap.containsKey(supName)) {
+                        asset.setSupplierId(supplierMap.get(supName));
+                    } else {
+                        // 供应商不存在，设为null，不强制
+                        asset.setSupplierId(null);
+                        detailErrors.add("供应商 '" + supName + "' 不存在，已忽略");
+                    }
+                }
+
+                // 清除临时存放的名称（避免污染）
+                asset.setCategoryName(null);
+                asset.setSupplierName(null);
+
+                // 保存资产
+                try {
+                    assetService.save(asset);
+                    successCount++;
+                } catch (Exception e) {
+                    failCount++;
+                    detailErrors.add("保存资产 '" + asset.getName() + "' 失败：" + e.getMessage());
+                }
+            }
+
+            result.put("code", 200);
+            result.put("msg", "导入完成：成功 " + successCount + " 条，失败 " + failCount + " 条");
+            result.put("successCount", successCount);
+            result.put("failCount", failCount);
+            if (!detailErrors.isEmpty()) {
+                result.put("errors", detailErrors);
+            }
+            out.write(objectMapper.writeValueAsString(result));
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            result.put("code", 500);
+            result.put("msg", "导入异常：" + e.getMessage());
+            out.write(objectMapper.writeValueAsString(result));
         }
     }
 }

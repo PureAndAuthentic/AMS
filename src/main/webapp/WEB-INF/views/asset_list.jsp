@@ -41,6 +41,12 @@
                                 </form>
                             </div>
                             <div class="col-md-8 text-right">
+                                <!-- 导入 Excel 按钮 -->
+                                <button type="button" class="btn btn-info" id="importBtn">
+                                    <i class="fas fa-file-import mr-1"></i>导入 Excel
+                                </button>
+                                <!-- 隐藏的文件选择框 -->
+                                <input type="file" id="importFileInput" accept=".xlsx,.xls" style="display:none;">
                                 <a href="${pageContext.request.contextPath}/asset/export" class="btn btn-success" style="margin-right: 5px;">
                                     <i class="fas fa-file-excel mr-1"></i>导出 Excel
                                 </a>
@@ -227,8 +233,91 @@
         </div>
     </div>
 </div>
-
+<!-- SweetAlert2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
+        $(function() {
+        // 点击导入按钮触发文件选择
+        $('#importBtn').on('click', function() {
+            $('#importFileInput').click();
+        });
+
+        // 文件选择后自动上传
+        $('#importFileInput').on('change', function() {
+        var file = this.files[0];
+        if (!file) return;
+
+        // 校验文件扩展名
+        var ext = file.name.split('.').pop().toLowerCase();
+        if (ext !== 'xlsx' && ext !== 'xls') {
+        Swal.fire('错误', '仅支持 .xlsx 或 .xls 格式', 'error');
+        $(this).val(''); // 清空输入
+        return;
+    }
+
+        // 准备 FormData
+        var formData = new FormData();
+        formData.append('file', file);
+
+        // 显示加载状态
+        Swal.fire({
+        title: '正在导入...',
+        text: '请稍候',
+        allowOutsideClick: false,
+        didOpen: function() {
+        Swal.showLoading();
+    }
+    });
+
+        // AJAX 上传
+        $.ajax({
+        url: '${pageContext.request.contextPath}/asset/importExcel',
+        type: 'POST',
+        data: formData,
+        processData: false,
+        contentType: false,
+        dataType: 'json',
+        success: function(res) {
+        Swal.close(); // 关闭加载提示
+
+        if (res.code === 200) {
+        var msg = res.msg;
+        var errors = res.errors || [];
+        var errorHtml = '';
+        if (errors.length > 0) {
+        errorHtml = '<br><br><div style="text-align:left;max-height:200px;overflow-y:auto;font-size:13px;">' +
+        '<b>错误明细：</b><ul>' +
+        errors.map(function(e) { return '<li>' + e + '</li>'; }).join('') +
+        '</ul></div>';
+    }
+
+        Swal.fire({
+        icon: 'success',
+        title: '导入完成',
+        html: msg + errorHtml,
+        confirmButtonText: '确定',
+        allowOutsideClick: false
+    }).then(function(result) {
+        if (result.isConfirmed) {
+        window.location.href = '${pageContext.request.contextPath}/asset/list';
+    }
+    });
+    } else {
+        Swal.fire('导入失败', res.msg || '未知错误', 'error');
+    }
+    },
+        error: function(xhr) {
+        Swal.close();
+        var errMsg = xhr.responseJSON && xhr.responseJSON.msg ? xhr.responseJSON.msg : '网络或服务器异常';
+        Swal.fire('导入失败', errMsg, 'error');
+    },
+        complete: function() {
+        // 清空 input，以便重复选择同一文件
+        $('#importFileInput').val('');
+    }
+    });
+    });
+    });
     // ----- 查看历史变更 -----
     function showHistory(assetId) {
         // 获取资产名称（从当前行获取）

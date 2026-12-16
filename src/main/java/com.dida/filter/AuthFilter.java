@@ -27,11 +27,10 @@ public class AuthFilter implements Filter {
     );
 
     // URL 与所需权限的映射（部分路径采用前缀匹配）
-    // 注意：更复杂的匹配可用正则，此处简化
     private static final List<UrlPermMapping> URL_PERM_MAPPINGS = Arrays.asList(
             new UrlPermMapping("/dashboard", "dashboard:view"),
             new UrlPermMapping("/asset/list", "asset:list"),
-            new UrlPermMapping("/asset/edit", "asset:add", "asset:edit"),   // 新增或编辑都需要 add 或 edit
+            new UrlPermMapping("/asset/edit", "asset:add", "asset:edit"),
             new UrlPermMapping("/asset/save", "asset:add", "asset:edit"),
             new UrlPermMapping("/asset/delete", "asset:delete"),
             new UrlPermMapping("/asset/addExtra", "asset:addExtra"),
@@ -56,7 +55,6 @@ public class AuthFilter implements Filter {
             new UrlPermMapping("/expiry-warning", "expiry:view")
     );
 
-    // 特殊处理：领用归还中的“归还”操作通过参数
     private static final String REQUISITION_RETURN_PERM = "requisition:requisitionReturn";
 
     @Override
@@ -80,57 +78,60 @@ public class AuthFilter implements Filter {
         // 2. 判断是否已登录
         Cookie[] cookies = req.getCookies();
         String token = null;
-        if (! (cookies == null)) {
-            for(Cookie cookie : cookies){
-                if ("token".equals(cookie.getName())) token = cookie.getValue();
+        if (cookies != null) {
+            for (Cookie cookie : cookies) {
+                if ("token".equals(cookie.getName())) {
+                    token = cookie.getValue();
+                }
             }
         }
-        if (token == null){
+        if (token == null) {
             resp.sendRedirect(req.getContextPath() + "/login");
             return;
         }
 
         List<String> userPerms = null;
-        //校验token
-        try{
+        try {
             Claims claims = JwtUtil.parseToken(token);
-            // 3. 获取当前用户权限集合
             userPerms = (List<String>) claims.get("permissions");
-            req.setAttribute("permissions",userPerms);
-            req.setAttribute("userName",claims.getSubject());
-        }catch(Exception e){
+            req.setAttribute("permissions", userPerms);
+            req.setAttribute("userName", claims.getSubject());
+        } catch (Exception e) {
             resp.sendRedirect(req.getContextPath() + "/login");
             return;
         }
 
         // 4. 检查当前请求所需的权限
         String requiredPerm = null;
-        // 特殊：处理 /requisition/list?method=
         if (path.equals("/requisition/list") && "requisitionReturn".equals(req.getParameter("method"))) {
             requiredPerm = null;
         } else {
-            // 遍历映射，找到匹配的权限（路径前缀匹配）
             for (UrlPermMapping mapping : URL_PERM_MAPPINGS) {
                 if (path.startsWith(mapping.url)) {
-                    // 如果该路径需要多个权限（任一即可）
+                    boolean hasPerm = false;
                     for (String perm : mapping.perms) {
                         if (userPerms.contains(perm)) {
-                            requiredPerm = null; // 拥有权限，无需拦截
+                            hasPerm = true;
                             break;
                         }
+                    }
+                    if (!hasPerm) {
+                        requiredPerm = "required";
                     }
                     break;
                 }
             }
         }
 
-        // 如果 requiredPerm 不为空，说明未匹配到权限，拒绝访问
+        // 5. 权限不足 → 转发到自定义 403 错误页面
         if (requiredPerm != null) {
-            resp.sendError(HttpServletResponse.SC_FORBIDDEN, "您没有访问该页面的权限");
+            // 设置错误信息并转发
+            req.setAttribute("errorMsg", "您没有访问该页面的权限（403）");
+            req.getRequestDispatcher("/WEB-INF/views/error.jsp").forward(req, resp);
             return;
         }
 
-        // 5. 权限通过，继续
+        // 6. 权限通过，继续
         chain.doFilter(request, response);
     }
 
