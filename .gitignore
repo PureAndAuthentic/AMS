@@ -1,0 +1,10 @@
+# Build output
+target/
+
+# IDE
+.idea/
+*.iml
+
+# Secrets / SSH keys
+id_ed25519_esc
+*.pem
